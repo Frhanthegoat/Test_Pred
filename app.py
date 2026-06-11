@@ -261,11 +261,16 @@ def load_assets():
     if not os.path.exists(assets_path):
         st.error(f"Model assets not found at {assets_path}. Please run `src/model_trainer.py` first.")
         st.stop()
-    with open(assets_path, 'rb') as f:
-        return pickle.load(f)
+    try:
+        with open(assets_path, 'rb') as f:
+            return pickle.load(f)
+    except Exception as e:
+        st.error(f"Failed to load model assets: {e}")
+        st.stop()
 
 assets = load_assets()
-model = assets['model']
+model_coef = assets['model_coef']
+model_intercept = assets['model_intercept']
 latest_elos = assets['latest_elos']
 latest_history = assets['latest_history']
 elo_history = assets['elo_history']
@@ -325,7 +330,11 @@ def predict_match_probs(team_a, team_b, neutral=True):
     features = np.array([[h_elo, a_elo, elo_diff, int(neutral), 
                           h_scored, h_conceded, a_scored, a_conceded]])
     
-    probs = model.predict_proba(features)[0] # [Away Win, Draw, Home Win]
+    # Simple Logistic Regression forward pass using numpy
+    scores = np.dot(features, model_coef.T) + model_intercept
+    # Softmax
+    exp_scores = np.exp(scores - np.max(scores, axis=1, keepdims=True))
+    probs = (exp_scores / np.sum(exp_scores, axis=1, keepdims=True))[0]
     return probs
 
 def simulate_match(team_a, team_b, neutral=True):

@@ -2,7 +2,7 @@ import os
 import pickle
 import pandas as pd
 import numpy as np
-from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, log_loss
 
 def train_and_save_model():
@@ -158,7 +158,7 @@ def train_and_save_model():
     print(f"Training size: {len(X_train)} matches (1980-2021)")
     print(f"Testing size: {len(X_test)} matches (2022-present)")
     
-    model = HistGradientBoostingClassifier(random_state=42)
+    model = LogisticRegression(max_iter=10000, random_state=42)
     model.fit(X_train, y_train)
     
     preds = model.predict(X_test)
@@ -191,7 +191,8 @@ def train_and_save_model():
             downsampled_elo_history[team].append((str(df_played['date'].max().date()), current_elo))
             
     assets = {
-        'model': model,
+        'model_coef': model.coef_,
+        'model_intercept': model.intercept_,
         'latest_elos': elo_ratings,
         'latest_history': {team: team_history[team][-5:] for team in all_teams},
         'elo_history': downsampled_elo_history,
